@@ -33,6 +33,8 @@ Backend service is configured using environment variables that need to be set be
 - `ETH_ACCOUNT`: The Ethereum address of the custodial account WBGL tokens are sent to and from. Should have enough WBGL in reserve for incoming BGL exchanges, as well as enough ether for gas.
 - `ETH_PRIVKEY`: The private key for the custodial account as a hexadecimal string.
 - `ETH_CONTRACT_ADDRESS`: The ethereum address of the WBGL ERC-20 token contract.
+- `ETH_NONCE`: Optional starting nonce override for the Ethereum custodial account. Defaults to the network transaction count when unset.
+- `BSC_NONCE`: Optional starting nonce override for the BSC custodial account. Defaults to the network transaction count when unset.
 - `DB_CONNECTION`: MongoDB connection string in the following format: `mongodb://username:password@hostname:27017`.
 - `DB_DATABASE`: Name of the MongoDB database. Defaults to `wbgl_bridge`.
 

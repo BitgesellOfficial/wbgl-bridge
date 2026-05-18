@@ -7,17 +7,27 @@ import Conversion from "../models/Conversion.js";
 let ethNonce = 0;
 let bscNonce = 0;
 
-function setupNonce(){
-  if ((ethNonce == 0) && (nonces.eth == 0)) {
-    ethNonce = Eth.getTransactionCount();
-  } else if ((nonces.eth > 0) && (nonces.eth > ethNonce)) {
+async function setupNonce() {
+  if (ethNonce === 0 && nonces.eth === 0) {
+    ethNonce = await Eth.getTransactionCount();
+  } else if (nonces.eth > 0 && nonces.eth > ethNonce) {
     ethNonce = nonces.eth;
   }
-  if ((bscNonce == 0) && (nonces.bsc == 0)) {
-    bscNonce = Bsc.getTransactionCount();
-  } else if ((nonces.bsc > 0) && (nonces.bsc > bscNonce)) {
+  if (bscNonce === 0 && nonces.bsc === 0) {
+    bscNonce = await Bsc.getTransactionCount();
+  } else if (nonces.bsc > 0 && nonces.bsc > bscNonce) {
     bscNonce = nonces.bsc;
   }
+}
+
+async function nextNonce(chainId) {
+  await setupNonce();
+  if (chainId === "bsc") {
+    bscNonce += 1;
+    return bscNonce;
+  }
+  ethNonce += 1;
+  return ethNonce;
 }
 
 const expireDate = () => {
@@ -52,6 +62,7 @@ async function returnWBGL(Chain, conversion, address) {
     conversion.returnTxid = await Chain.sendWBGL(
       address,
       conversion.amount.toString(),
+      await nextNonce(Chain.id),
     );
     await conversion.save();
   } catch (e) {
@@ -71,7 +82,7 @@ async function checkBglTransactions() {
       blockHash || undefined,
       confirmations.bgl,
     );
-    setupNonce();
+    await setupNonce();
     result.transactions
       .filter(
         (tx) =>
@@ -122,22 +133,11 @@ async function checkBglTransactions() {
               }
 
               try {
-                const AssignedNonce = transfer.chain === "bsc" ? Bsc : Eth;
-                if (transfer.chain === "bsc") {
-                  bscNonce += 1;
-                  conversion.txid = await Chain.sendWBGL(
-                    transfer.to,
-                    amount.toString(),
-                    bscNonce
-                  );
-                } else {
-                  ethNonce += 1;
-                  conversion.txid = await Chain.sendWBGL(
-                    transfer.to,
-                    amount.toString(),
-                    ethNonce
-                  );
-                }
+                conversion.txid = await Chain.sendWBGL(
+                  transfer.to,
+                  amount.toString(),
+                  await nextNonce(transfer.chain),
+                );
                 await conversion.save();
               } catch (e) {
                 console.log(
