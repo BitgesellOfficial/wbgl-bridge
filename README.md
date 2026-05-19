@@ -35,6 +35,7 @@ Backend service is configured using environment variables that need to be set be
 - `ETH_CONTRACT_ADDRESS`: The ethereum address of the WBGL ERC-20 token contract.
 - `DB_CONNECTION`: MongoDB connection string in the following format: `mongodb://username:password@hostname:27017`.
 - `DB_DATABASE`: Name of the MongoDB database. Defaults to `wbgl_bridge`.
+- `PENDING_TX_MAX_CHECKS`: Number of one-minute pending transaction checks before a missing submitted WBGL transaction is marked as errored. Defaults to `180`; set to `0` to disable this expiry.
 
 The command for running the service is:
 ```shell

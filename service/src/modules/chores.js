@@ -1,8 +1,18 @@
-import { confirmations, feePercentage, bsc, nonces } from "../utils/config.js";
+import {
+  confirmations,
+  feePercentage,
+  bsc,
+  nonces,
+  pendingTxMaxChecks,
+} from "../utils/config.js";
 import { Data, RPC, Eth, Bsc } from "./index.js";
 import Transaction from "../models/Transaction.js";
 import Transfer from "../models/Transfer.js";
 import Conversion from "../models/Conversion.js";
+import {
+  isFailedReceipt,
+  shouldExpirePendingReceipt,
+} from "../utils/transactionStatus.js";
 
 let ethNonce = 0;
 let bscNonce = 0;
@@ -268,12 +278,32 @@ async function checkPendingConversions(Chain) {
       console.log("receipt", receipt);
       blockNumber = blockNumber || (await Chain.web3.eth.getBlockNumber());
 
-      if (receipt && blockNumber - receipt.blockNumber >= Chain.confirmations) {
+      if (isFailedReceipt(receipt)) {
+        conversion.status = "error";
+        conversion.receipt = receipt;
+        conversion.markModified("receipt");
+        console.error(
+          `WBGL transaction ${conversion.txid} failed on ${Chain.id}, conversion ID: ${conversion._id}.`,
+        );
+      } else if (
+        receipt &&
+        blockNumber - receipt.blockNumber >= Chain.confirmations
+      ) {
         conversion.status = "sent";
         conversion.receipt = receipt;
         conversion.markModified("receipt");
       } else {
-        conversion.txChecks = (conversion.txChecks || 0) + 1;
+        const txChecks = (conversion.txChecks || 0) + 1;
+        conversion.txChecks = txChecks;
+        if (
+          !receipt &&
+          shouldExpirePendingReceipt(txChecks, pendingTxMaxChecks)
+        ) {
+          conversion.status = "error";
+          console.error(
+            `WBGL transaction ${conversion.txid} was not found after ${txChecks} checks, conversion ID: ${conversion._id}.`,
+          );
+        }
       }
 
       await conversion.save();

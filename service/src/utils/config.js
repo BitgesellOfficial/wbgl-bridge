@@ -47,6 +47,11 @@ export const confirmations = {
 
 export const feePercentage = process.env.FEE_PERCENTAGE || 1;
 
+const pendingTxMaxChecksValue = parseInt(process.env.PENDING_TX_MAX_CHECKS);
+export const pendingTxMaxChecks = Number.isFinite(pendingTxMaxChecksValue)
+  ? pendingTxMaxChecksValue
+  : 180;
+
 export const nonces = {
   bsc: parseInt(process.env.BSC_NONCE) || 0,
   eth: parseInt(process.env.ETH__NONCE) || 0,

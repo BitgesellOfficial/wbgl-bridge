@@ -130,7 +130,10 @@ class Web3Base {
       this.web3.eth
         .sendSignedTransaction(serializedTx)
         .on("transactionHash", resolve)
-        .on('error', console.error);
+        .on("error", (error) => {
+          console.error("Error sending signed WBGL transaction", error);
+          reject(error);
+        });
     });
   }
 
