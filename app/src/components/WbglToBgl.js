@@ -12,6 +12,14 @@ import {chainLabel, isChainBsc, post, url} from '../utils'
 import {sendWbgl, useWbglBalance} from '../utils/wallet'
 import CheckWalletConnection from './CheckWalletConnection'
 
+const formatAmount = value => {
+  if (!Number.isFinite(value)) {
+    return '0'
+  }
+
+  return value.toFixed(8).replace(/\.?0+$/, '')
+}
+
 function WbglToBgl() {
   const [submitting, setSubmitting] = useState(false)
   const [sendAddress, setSendAddress] = useState('')
@@ -74,7 +82,11 @@ function WbglToBgl() {
   }
 
   const SendForm = () => {
-    const {register, handleSubmit, setError, formState: {errors}} = useForm()
+    const {register, handleSubmit, setError, watch, formState: {errors}} = useForm()
+    const enteredAmount = parseFloat(watch('amount') || '0')
+    const feeRate = parseFloat(feePercentage) || 0
+    const feeAmount = enteredAmount > 0 ? (enteredAmount * feeRate) / 100 : 0
+    const receiveAmount = enteredAmount > 0 ? Math.max(enteredAmount - feeAmount, 0) : 0
 
     const onSubmit = async data => {
       const amount = parseFloat(data.amount)
@@ -102,6 +114,11 @@ function WbglToBgl() {
           {...register('amount', {required: true, pattern: /^[0-9]+\.?[0-9]*$/i})}
           error={!!errors['amount']}
         />
+        {enteredAmount > 0 && (
+          <Typography variant="body2" gutterBottom data-testid="fee-preview">
+            Bridge fee: <b>{formatAmount(feeAmount)} WBGL</b>. Estimated BGL sent: <b>{formatAmount(receiveAmount)} BGL</b>.
+          </Typography>
+        )}
         <Button type="submit" variant="contained" color="primary" size="large" disabled={submitting}>Send WBGL</Button>
       </form>
     )
