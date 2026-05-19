@@ -16,6 +16,7 @@ function BglToWbgl() {
   const [sendAddress, setSendAddress] = useState(false)
   const [balance, setBalance] = useState(0)
   const [feePercentage, setFeePercentage] = useState(0)
+  const [error, setError] = useState(null)
   const {chainId, account} = useMetaMask()
 
   const onSubmit = () => {
@@ -25,13 +26,19 @@ function BglToWbgl() {
     }
 
     setSubmitting(true)
+    setError(null)
 
     post(url('/submit/bgl'), data).then(response => {
+      if (response.status !== 'ok' || !response.bglAddress) {
+        setError(response.message || 'Unable to create a BGL deposit address.')
+        return
+      }
       setSendAddress(response.bglAddress)
       setBalance(Math.floor(response.balance))
       setFeePercentage(response.feePercentage)
     }).catch(result => {
       console.error('Error submitting form:', result)
+      setError('Unable to create a BGL deposit address.')
     }).finally(() => setSubmitting(false))
   }
 
@@ -45,6 +52,9 @@ function BglToWbgl() {
         <Box display="flex" justifyContent="center" m={1}>
           <Button type="submit" variant="contained" color="primary" size="large" disabled={submitting}>Continue</Button>
         </Box>
+        {error && (
+          <Typography color="error" align="center" role="alert">{error}</Typography>
+        )}
       </form>
     </CheckWalletConnection>
   ) : (
