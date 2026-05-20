@@ -12,6 +12,14 @@ import {chainLabel, isChainBsc, post, url} from '../utils'
 import {sendWbgl, useWbglBalance} from '../utils/wallet'
 import CheckWalletConnection from './CheckWalletConnection'
 
+const formatAmount = value => {
+  if (!Number.isFinite(value)) {
+    return '0'
+  }
+
+  return value.toFixed(8).replace(/\.?0+$/, '')
+}
+
 function WbglToBgl() {
   const [submitting, setSubmitting] = useState(false)
   const [sendAddress, setSendAddress] = useState('')
@@ -78,10 +86,20 @@ function WbglToBgl() {
 
     const onSubmit = async data => {
       const amount = parseFloat(data.amount)
-      const balance = parseFloat(wbglBalance)
+      const userBalance = parseFloat(wbglBalance)
+      const bridgeBalance = parseFloat(balance)
 
-      if (!amount || !balance || amount > balance) {
+      if (!amount || !userBalance || amount > userBalance) {
         setError('amount', {type: 'manual', message: 'Not enough WBGL available!', shouldFocus: true})
+        return
+      }
+
+      if (!bridgeBalance || amount > bridgeBalance) {
+        setError('amount', {
+          type: 'manual',
+          message: `The bridge currently has ${formatAmount(bridgeBalance)} BGL available.`,
+          shouldFocus: true,
+        })
         return
       }
 
@@ -98,7 +116,7 @@ function WbglToBgl() {
           label="WBGL Amount"
           fullWidth
           required
-          helperText={errors['amount'] ? 'Please enter a valid amount.' : 'Enter the amount of tokens to send.'}
+          helperText={errors['amount'] ? errors['amount'].message || 'Please enter a valid amount.' : 'Enter the amount of tokens to send.'}
           {...register('amount', {required: true, pattern: /^[0-9]+\.?[0-9]*$/i})}
           error={!!errors['amount']}
         />
