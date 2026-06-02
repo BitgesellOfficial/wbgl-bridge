@@ -3,21 +3,18 @@ import { Data, RPC, Eth, Bsc } from "./index.js";
 import Transaction from "../models/Transaction.js";
 import Transfer from "../models/Transfer.js";
 import Conversion from "../models/Conversion.js";
+import { resolveStartingNonce, reserveNextNonce } from "../utils/nonce.js";
 
 let ethNonce = 0;
 let bscNonce = 0;
 
-function setupNonce(){
-  if ((ethNonce == 0) && (nonces.eth == 0)) {
-    ethNonce = Eth.getTransactionCount();
-  } else if ((nonces.eth > 0) && (nonces.eth > ethNonce)) {
-    ethNonce = nonces.eth;
-  }
-  if ((bscNonce == 0) && (nonces.bsc == 0)) {
-    bscNonce = Bsc.getTransactionCount();
-  } else if ((nonces.bsc > 0) && (nonces.bsc > bscNonce)) {
-    bscNonce = nonces.bsc;
-  }
+async function setupNonce() {
+  ethNonce = await resolveStartingNonce(ethNonce, nonces.eth, () =>
+    Eth.getTransactionCount(),
+  );
+  bscNonce = await resolveStartingNonce(bscNonce, nonces.bsc, () =>
+    Bsc.getTransactionCount(),
+  );
 }
 
 const expireDate = () => {
@@ -71,7 +68,7 @@ async function checkBglTransactions() {
       blockHash || undefined,
       confirmations.bgl,
     );
-    setupNonce();
+    await setupNonce();
     result.transactions
       .filter(
         (tx) =>
@@ -122,20 +119,21 @@ async function checkBglTransactions() {
               }
 
               try {
-                const AssignedNonce = transfer.chain === "bsc" ? Bsc : Eth;
                 if (transfer.chain === "bsc") {
-                  bscNonce += 1;
+                  const reserved = reserveNextNonce(bscNonce);
+                  bscNonce = reserved.nextNonce;
                   conversion.txid = await Chain.sendWBGL(
                     transfer.to,
                     amount.toString(),
-                    bscNonce
+                    reserved.nonce,
                   );
                 } else {
-                  ethNonce += 1;
+                  const reserved = reserveNextNonce(ethNonce);
+                  ethNonce = reserved.nextNonce;
                   conversion.txid = await Chain.sendWBGL(
                     transfer.to,
                     amount.toString(),
-                    ethNonce
+                    reserved.nonce,
                   );
                 }
                 await conversion.save();
