@@ -1,4 +1,5 @@
-import  dotenv from 'dotenv';
+import dotenv from "dotenv";
+import { parseConfiguredNonce } from "./nonce.js";
 dotenv.config();
 
 export const env = process.env.NODE_ENV || "development";
@@ -48,6 +49,6 @@ export const confirmations = {
 export const feePercentage = process.env.FEE_PERCENTAGE || 1;
 
 export const nonces = {
-  bsc: parseInt(process.env.BSC_NONCE) || 0,
-  eth: parseInt(process.env.ETH__NONCE) || 0,
+  bsc: parseConfiguredNonce(process.env.BSC_NONCE),
+  eth: parseConfiguredNonce(process.env.ETH_NONCE, process.env.ETH__NONCE),
 };
